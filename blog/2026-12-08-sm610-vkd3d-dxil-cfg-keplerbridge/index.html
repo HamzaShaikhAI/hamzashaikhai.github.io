@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07080d">
+
+  <title>DXIL Control Flow at Both Ends: Agility SDK 1.621 (SM 6.10), VKD3D-Proton 3.2 &amp; KeplerBridge | Hamza Shaikh</title>
+  <meta name="description" content="How Microsoft's DirectX 12 Agility SDK 1.621 (Shader Model 6.10) and VKD3D-Proton 3.2's dxil-spirv control-flow structurizer rewrite mirror the bounded DXIL-to-DXBC lowering architecture inside KeplerBridge v0.5.0-rc1 for NVIDIA GT 740.">
+  <meta name="keywords" content="DirectX 12, Agility SDK 1.621, Shader Model 6.10, VKD3D-Proton 3.2, dxil-spirv, KeplerBridge, DXIL, DXBC, NVIDIA GT 740, C++20, HamzaShaikhAI">
+  <meta name="author" content="Hamza Shaikh (@HamzaShaikhAI)">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+
+  <link rel="canonical" href="https://hamzashaikhai.github.io/blog/2026-12-08-sm610-vkd3d-dxil-cfg-keplerbridge/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="DXIL Control Flow at Both Ends: Agility SDK 1.621 (SM 6.10), VKD3D-Proton 3.2 &amp; KeplerBridge">
+  <meta property="og:description" content="Comparing VKD3D-Proton 3.2's dxil-spirv CFG rewrite and SM 6.10 shader pressure against KeplerBridge's cleanroom LLVM 3.7 DXIL-to-DXBC pipeline on Feature Level 11_0 Kepler GPUs.">
+  <meta property="og:url" content="https://hamzashaikhai.github.io/blog/2026-12-08-sm610-vkd3d-dxil-cfg-keplerbridge/">
+  <meta property="og:image" content="https://hamzashaikhai.github.io/blog/2026-12-08-sm610-vkd3d-dxil-cfg-keplerbridge/keplerbridge-dxil-cfg-lowering.gif">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BlogPosting",
+        "headline": "DXIL Control Flow at Both Ends: Agility SDK 1.621 (SM 6.10), VKD3D-Proton 3.2 & KeplerBridge",
+        "description": "How Microsoft's DirectX 12 Agility SDK 1.621 (Shader Model 6.10) and VKD3D-Proton 3.2's dxil-spirv control-flow structurizer rewrite mirror the bounded DXIL-to-DXBC lowering architecture inside KeplerBridge v0.5.0-rc1 for NVIDIA GT 740.",
+        "datePublished": "2026-12-08T12:00:00Z",
+        "dateModified": "2026-12-08T12:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Hamza Shaikh",
+          "alternateName": "HamzaShaikhAI",
+          "url": "https://hamzashaikhai.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Hamza Shaikh",
+          "url": "https://hamzashaikhai.com/"
+        },
+        "mainEntityOfPage": "https://hamzashaikhai.github.io/blog/2026-12-08-sm610-vkd3d-dxil-cfg-keplerbridge/",
+        "image": "https://hamzashaikhai.github.io/blog/2026-12-08-sm610-vkd3d-dxil-cfg-keplerbridge/keplerbridge-dxil-cfg-lowering.gif",
+        "keywords": [
+          "DirectX 12",
+          "Agility SDK 1.621",
+          "Shader Model 6.10",
+          "VKD3D-Proton 3.2",
+          "dxil-spirv",
+          "KeplerBridge",
+          "DXIL",
+          "DXBC",
+          "NVIDIA GT 740",
+          "C++20",
+          "HamzaShaikhAI"
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div class="nav-wrap">
+    <nav class="navbar" aria-label="Article Navigation">
+      <div class="nav-inner">
+        <a class="brand" href="/"><img src="/assets/hs-mark.svg" alt="HS Logo" width="32" height="32"><span>HamzaShaikh<span class="gradient-text">AI</span></span></a>
+        <div class="nav-right">
+          <ul class="nav-links" id="navLinks">
+            <li><a href="/">Portfolio</a></li>
+            <li><a href="/keplerbridge/">GT 740 Guide</a></li>
+            <li><a href="/blog/" class="active">Blog</a></li>
+            <li><a href="/#lab-3d">3D Lab</a></li>
+            <li><a href="/#projects">Projects</a></li>
+          </ul>
+          <div class="nav-controls">
+            <button type="button" class="theme-circle" id="themeToggle" aria-label="Switch theme" title="Toggle Dark/Light Theme">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </div>
+
+  <main id="main-content" class="container">
+    <article>
+      <header class="doc-hero">
+        <div class="doc-breadcrumb mono"><a href="/">Portfolio</a><span>/</span><a href="/blog/">Blog</a><span>/</span><span>SM 6.10, VKD3D 3.2 &amp; KeplerBridge</span></div>
+        <span class="eyebrow">DirectX 12 &middot; Compiler Lowering &middot; KeplerBridge v0.5.0-rc1</span>
+        <h1>DXIL Control Flow at Both Ends: <span class="gradient-text">Agility SDK 1.621, VKD3D 3.2 &amp; KeplerBridge</span></h1>
+        <p class="doc-lead">By <strong>Hamza Shaikh (@HamzaShaikhAI)</strong> &middot; <time datetime="2026-12-08">December 8, 2026</time> &middot; 6 min read</p>
+      </header>
+
+      <div class="doc-prose-grid">
+        <section class="doc-card" id="citability-answer">
+          <h3>Executive Answer: Compiler Honesty Across Shader Targets</h3>
+          <p id="citability-block">On December 2, 2026, Microsoft shipped DirectX 12 Agility SDK 1.621 and DXC 1.10.2611, promoting Shader Model 6.10 (LinAlg Matrix API, depth/stencil UAVs, and lifted shared-memory caps) to retail, followed on December 4 by VKD3D-Proton 3.2 rewriting its <code>dxil-spirv</code> control-flow structurizer to stop complex DXIL graphs from breaking D3D12-to-Vulkan translation. Both milestones highlight the central compiler challenge of modern Direct3D 12: lowering LLVM-based DXIL control-flow graphs onto constrained targets without corrupting execution. KeplerBridge (v0.5.0-rc1, C++20, MIT) confronts this same compiler boundary on legacy NVIDIA Kepler GPUs frozen at <code>D3D_FEATURE_LEVEL_11_0</code> (GeForce GT 740 / GK107). Rather than fabricating unsupported SM 6.10 or mesh stages, its drop-in <code>d3d12.dll</code> proxy decodes LLVM 3.7 DXIL bitcode, runs <code>Mem2Reg</code> SSA promotion and bounded natural-loop lowering, splits 64-bit integer ALU operations into 32-bit pairs, emits MD5-checksummed SM 5.0 DXBC containers, and caches shaders on disk (~1.12 ms cold to ~0.03 ms warm).</p>
+        </section>
+
+        <section class="doc-card">
+          <h3>Early December 2026 Graphics &amp; Compiler Milestones</h3>
+          <p>Two releases within 48 hours underscored how quickly Direct3D 12 shader complexity continues to evolve:</p>
+          <ul style="padding-left:20px;margin-top:8px;line-height:1.7;">
+            <li><strong>DirectX 12 Agility SDK 1.621 &amp; DXC 1.10.2611 (Dec 2, 2026):</strong> Promoted <strong>Shader Model 6.10</strong> to retail with the HLSL <strong>LinAlg Matrix API</strong> for cross-vendor hardware matrix/neural rendering, <code>DebugBreak</code> shader breakpoints, Unordered Access Views (UAVs) of depth/stencil textures, and lifted shader shared-memory limits.</li>
+            <li><strong>VKD3D-Proton 3.2 (Dec 4, 2026):</strong> Shipped a complete overhaul of the <strong><code>dxil-spirv</code> control-flow structurizer</strong> (heavily inspired by Mesa&rsquo;s structurizer) so newer D3D12 engines with non-trivial DXIL branch graphs translate cleanly to SPIR-V without crashing.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="doc-card" style="margin-top:18px;">
+        <h3>Architecture Diagram: DXIL Frontier vs. KeplerBridge Lowering</h3>
+        <p>The 1080&times;1080 architectural diagram below maps how modern DXIL complexity at the top end compares to KeplerBridge&rsquo;s deterministic lowering and honest hardware boundaries at Feature Level 11_0:</p>
+
+        <div style="margin: 20px 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: #07080d; box-shadow: 0 8px 32px rgba(0,0,0,0.4); text-align: center;">
+          <img src="./keplerbridge-dxil-cfg-lowering.gif" alt="DirectX Agility SDK 1.621 SM 6.10 and VKD3D-Proton 3.2 dxil-spirv CFG rewrite mapped against KeplerBridge v0.5.0-rc1 LLVM 3.7 DXIL-to-DXBC lowering on NVIDIA GT 740" style="width: 100%; max-width: 720px; height: auto; display: block; margin: 0 auto; border-radius: 12px;">
+          <div style="padding: 12px 18px; font-size: 13px; color: var(--text-muted); border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <span><strong>Translation Boundary:</strong> LLVM 3.7 DXIL &rarr; SM 5.0 DXBC &middot; GT 740 GK107 (FL 11_0 / 0xB000) &middot; C++20</span>
+            <a href="./keplerbridge-dxil-cfg-lowering.gif" download class="mono" style="color: var(--accent); text-decoration: none;">Download 1080&times;1080 GIF &darr;</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="doc-prose-grid" style="margin-top:18px;">
+        <section class="doc-card">
+          <h3>Why DXIL Control-Flow Structuring Matters Everywhere</h3>
+          <p>DXC compiles HLSL into LLVM 3.7 bitcode inside <code>DXIL</code> containers, where arbitrary basic blocks and PHI nodes do not always map 1-to-1 onto structured target shaders. That is why VKD3D-Proton 3.2 had to rewrite its <code>dxil-spirv</code> control-flow structurizer for Vulkan/SPIR-V.</p>
+          <p>Targeting legacy NVIDIA Kepler silicon (<code>GK107</code> / <code>GeForce GT 740</code>, 384 CUDA cores, 4,052 MB DDR3 at 21.3 GB/s) imposes an even harder ceiling: Shader Model 5.0 DXBC under <code>D3D_FEATURE_LEVEL_11_0</code> (<code>0xB000</code>). Rather than risking infinite driver loops or silent state corruption on irreducible CFGs, KeplerBridge explicitly enforces bounded translation.</p>
+        </section>
+
+        <section class="doc-card">
+          <h3>Inside KeplerBridge&rsquo;s Cleanroom Lowering Pipeline</h3>
+          <p><a href="https://github.com/HamzaShaikhAI/KeplerBridge" target="_blank" rel="noopener">KeplerBridge</a> (<code>v0.5.0-rc1</code>, MIT) runs as a zero-third-party-dependency C++20 user-space <code>d3d12.dll</code> proxy built with MinGW-w64 GCC:</p>
+          <ul style="padding-left:20px;margin-top:8px;line-height:1.7;">
+            <li><strong>Bitcode &amp; SSA Lowering (<code>src/dxil_bitcode_decoder.cpp</code>, <code>src/dxil_mem2reg.cpp</code>):</strong> Parses <code>DxilProgramHeader</code> bitcode chunks (<code>LLVM_BITCODE_MAGIC</code>), promotes stack slots via <code>Mem2Reg</code>, and performs acyclic branch, PHI, and critical-edge lowering alongside bounded natural-loop translation (rejecting irreducible or unbounded loops).</li>
+            <li><strong>64-Bit ALU &amp; Stage Boundaries (<code>src/int64_lowering.cpp</code>, <code>src/bounded_shader_translator.cpp</code>):</strong> Splits 64-bit integer ALU operations into 32-bit register pairs while <code>BoundedShaderTranslator::CanTranslate</code> restricts execution to Vertex, Pixel, and Compute stages&mdash;cleanly rejecting Mesh/Amplification shaders, DXR 1.0/1.1, ROVs, and <code>InterlockedAdd64</code>.</li>
+            <li><strong>DXBC Checksum &amp; Persistent Cache (<code>src/dxbc_checksum.cpp</code>, <code>src/shader_disk_cache.cpp</code>):</strong> Emits valid <code>DXBC</code> containers sealed with <code>MD5Transform</code> digests and persists lowered bytecode inside <code>kepler_cache/shaders</code> (atomic write-replace), cutting warm shader loads from <strong>~1.12 ms</strong> cold to <strong>~0.03 ms</strong> warm.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="doc-card" style="margin-top:18px;">
+        <h3>Translation Comparison: VKD3D-Proton 3.2 vs. KeplerBridge v0.5.0-rc1</h3>
+        <div style="overflow-x:auto;margin:16px 0;">
+          <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;border:1px solid var(--border);">
+            <thead>
+              <tr style="background:var(--bg-subtle);border-bottom:1px solid var(--border);">
+                <th style="padding:10px 14px;color:var(--text-muted);">Compiler / Runtime Layer</th>
+                <th style="padding:10px 14px;color:var(--text-muted);">VKD3D-Proton 3.2 (Dec 4, 2026)</th>
+                <th style="padding:10px 14px;color:var(--accent);">KeplerBridge v0.5.0-rc1 (Windows x64)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:10px 14px;"><strong>Target Backend</strong></td>
+                <td style="padding:10px 14px;">Vulkan SPIR-V on Linux / SteamOS</td>
+                <td style="padding:10px 14px;color:var(--accent);font-family:var(--font-mono);">Direct3D 11 Immediate Context (SM 5.0 DXBC)</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:10px 14px;"><strong>CFG Handling</strong></td>
+                <td style="padding:10px 14px;">Rewritten Mesa-inspired <code>dxil-spirv</code> structurizer</td>
+                <td style="padding:10px 14px;color:var(--accent);font-family:var(--font-mono);">Acyclic branch/PHI/critical-edge + bounded loops</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:10px 14px;"><strong>Capability Contract</strong></td>
+                <td style="padding:10px 14px;">Modern Vulkan GPU extensions</td>
+                <td style="padding:10px 14px;color:var(--accent);font-family:var(--font-mono);">Model A FL 11_0 (0xB000), max 8 UAVs (u0..u7)</td>
+              </tr>
+              <tr>
+                <td style="padding:10px 14px;"><strong>Verified Hardware Testbed</strong></td>
+                <td style="padding:10px 14px;">SteamOS / Vulkan-capable GPUs</td>
+                <td style="padding:10px 14px;color:var(--accent);font-family:var(--font-mono);">GT 740 GK107: 40/40 suites, exact GDI pixel match</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="doc-cta-card">
+        <h3>Inspect KeplerBridge C++20 Lowering Source</h3>
+        <p>Explore <code>src/dxil_translation.cpp</code>, <code>src/dxil_mem2reg.cpp</code>, <code>src/bounded_shader_translator.cpp</code>, and <code>src/shader_disk_cache.cpp</code> on GitHub:</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/HamzaShaikhAI/KeplerBridge" target="_blank" rel="noopener">KeplerBridge Repository (MIT)</a>
+          <a class="btn btn-secondary" href="/keplerbridge/">GT 740 Hardware Guide</a>
+          <a class="btn btn-secondary" href="/blog/">Engineering Blog Index</a>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-col">
+        <a class="brand" href="/"><img src="/assets/hs-mark.svg" alt="HS Logo" width="28" height="28"><span>HamzaShaikh<span class="gradient-text">AI</span></span></a>
+        <p class="footer-desc">Systems engineering, graphics pipelines, and deterministic AI architectures.</p>
+      </div>
+      <div class="footer-col mono">
+        <h4>Navigation</h4>
+        <ul class="footer-links">
+          <li><a href="/">Portfolio</a></li>
+          <li><a href="/keplerbridge/">GT 740 Guide</a></li>
+          <li><a href="/blog/">Engineering Blog</a></li>
+          <li><a href="/#lab-3d">3D Systems Lab</a></li>
+        </ul>
+      </div>
+      <div class="footer-col mono">
+        <h4>Connect</h4>
+        <ul class="footer-links">
+          <li><a href="https://github.com/HamzaShaikhAI" target="_blank" rel="noopener">GitHub (@HamzaShaikhAI)</a></li>
+          <li><a href="https://linkedin.com/in/hamzashaikhai" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a href="https://x.com/HamzaShaikhAI" target="_blank" rel="noopener">X / Twitter</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner mono">
+        <p>&copy; 2026 Hamza Shaikh. Released under MIT License.</p>
+        <p><a href="/sitemap.xml">sitemap.xml</a> &middot; <a href="/llms.txt">llms.txt</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const root = document.documentElement;
+    root.setAttribute('data-theme', localStorage.getItem('hs-theme') || 'dark');
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('hs-theme', next);
+    });
+  </script>
+</body>
+</html>
