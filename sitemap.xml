@@ -2,6 +2,12 @@
 <!-- Mirror host consolidated to canonical flagship sitemap: https://hamzashaikhai.com/sitemap.xml -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
+    <loc>https://hamzashaikhai.github.io/blog/2026-12-11-scoped-delegation-mcp-memory-agentforge/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://hamzashaikhai.github.io/blog/2026-12-08-sm610-vkd3d-dxil-cfg-keplerbridge/</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>

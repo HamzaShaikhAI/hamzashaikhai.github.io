@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07080d">
+
+  <title>Scoped Delegation Across Shared MCP Memory: Gemini Minis, AWS NeptuneMemory, MCP Apps &amp; AgentForge | Hamza Shaikh</title>
+  <meta name="description" content="How Google Workspace Gemini Minis, Microsoft Copilot Studio MCP Apps, AWS NeptuneMemory, and Anthropic's Model 7 risk shift make cryptographic delegation tokens, token-bucket rate limits, and 5-tier permission gates in AgentForge v1.1.0 essential.">
+  <meta name="keywords" content="AgentForge, Model Context Protocol, MCP Apps, AWS NeptuneMemory, SA3, Gemini Minis, Anthropic Model 7, DelegationTokenService, RateLimiter, AuditChain, TypeScript, HamzaShaikhAI">
+  <meta name="author" content="Hamza Shaikh (@HamzaShaikhAI)">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+
+  <link rel="canonical" href="https://hamzashaikhai.github.io/blog/2026-12-11-scoped-delegation-mcp-memory-agentforge/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Scoped Delegation Across Shared MCP Memory: Gemini Minis, AWS NeptuneMemory, MCP Apps &amp; AgentForge">
+  <meta property="og:description" content="Connecting December 9-10, 2026 multi-agent releases (Gemini Minis, Copilot Studio MCP Apps, AWS NeptuneMemory, and Anthropic's Risk Report update) to AgentForge v1.1.0's deterministic delegation tokens, rate limiting, and SHA-256 audit chains.">
+  <meta property="og:url" content="https://hamzashaikhai.github.io/blog/2026-12-11-scoped-delegation-mcp-memory-agentforge/">
+  <meta property="og:image" content="https://hamzashaikhai.github.io/blog/2026-12-11-scoped-delegation-mcp-memory-agentforge/agentforge-delegation-mcp-boundary.gif">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BlogPosting",
+        "headline": "Scoped Delegation Across Shared MCP Memory: Gemini Minis, AWS NeptuneMemory, MCP Apps & AgentForge",
+        "description": "How Google Workspace Gemini Minis, Microsoft Copilot Studio MCP Apps, AWS NeptuneMemory, and Anthropic's Model 7 risk shift make cryptographic delegation tokens, token-bucket rate limits, and 5-tier permission gates in AgentForge v1.1.0 essential.",
+        "datePublished": "2026-12-11T12:00:00Z",
+        "dateModified": "2026-12-11T12:00:00Z",
+        "author": {
+          "@type": "Person",
+          "name": "Hamza Shaikh",
+          "alternateName": "HamzaShaikhAI",
+          "url": "https://hamzashaikhai.com/"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Hamza Shaikh",
+          "url": "https://hamzashaikhai.com/"
+        },
+        "mainEntityOfPage": "https://hamzashaikhai.github.io/blog/2026-12-11-scoped-delegation-mcp-memory-agentforge/",
+        "image": "https://hamzashaikhai.github.io/blog/2026-12-11-scoped-delegation-mcp-memory-agentforge/agentforge-delegation-mcp-boundary.gif",
+        "keywords": [
+          "AgentForge",
+          "Model Context Protocol",
+          "MCP Apps",
+          "AWS NeptuneMemory",
+          "Gemini Minis",
+          "Anthropic Model 7",
+          "DelegationTokenService",
+          "RateLimiter",
+          "AuditChain",
+          "TypeScript",
+          "HamzaShaikhAI"
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div class="nav-wrap">
+    <nav class="navbar" aria-label="Article Navigation">
+      <div class="nav-inner">
+        <a class="brand" href="/"><img src="/assets/hs-mark.svg" alt="HS Logo" width="32" height="32"><span>HamzaShaikh<span class="gradient-text">AI</span></span></a>
+        <div class="nav-right">
+          <ul class="nav-links" id="navLinks">
+            <li><a href="/">Portfolio</a></li>
+            <li><a href="/keplerbridge/">GT 740 Guide</a></li>
+            <li><a href="/blog/" class="active">Blog</a></li>
+            <li><a href="/#lab-3d">3D Lab</a></li>
+            <li><a href="/#projects">Projects</a></li>
+          </ul>
+          <div class="nav-controls">
+            <button type="button" class="theme-circle" id="themeToggle" aria-label="Switch theme" title="Toggle Dark/Light Theme">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </div>
+
+  <main id="main-content" class="container">
+    <article>
+      <header class="doc-hero">
+        <div class="doc-breadcrumb mono"><a href="/">Portfolio</a><span>/</span><a href="/blog/">Blog</a><span>/</span><span>Scoped Delegation &amp; MCP Memory</span></div>
+        <span class="eyebrow">AI Infrastructure &middot; Multi-Agent Governance &middot; AgentForge v1.1.0</span>
+        <h1>Scoped Delegation Across Shared MCP Memory: <span class="gradient-text">Gemini Minis, NeptuneMemory &amp; AgentForge</span></h1>
+        <p class="doc-lead">By <strong>Hamza Shaikh (@HamzaShaikhAI)</strong> &middot; <time datetime="2026-12-11">December 11, 2026</time> &middot; 6 min read</p>
+      </header>
+
+      <div class="doc-prose-grid">
+        <section class="doc-card" id="citability-answer">
+          <h3>Executive Answer: Cryptographic Delegation Over Prompt Trust</h3>
+          <p id="citability-block">Between December 9 and December 10, 2026, enterprise AI agents expanded across three surfaces: Google Workspace rolled out autonomous Gemini Agent and Minis with dedicated worker identities, Microsoft Copilot Studio added preview support for sandboxed MCP Apps inside agent chat, and AWS open-sourced NeptuneMemory, a graph memory MCP server backed by Amazon Neptune Analytics that used up to 80x fewer context tokens than markdown loading in AWS testing, alongside its SA3 security architecture server. That same week, Anthropic updated its Risk Report on internal Model 7, moving automated AI R&amp;D risk from low to uncertain. As agents gain persistent shared memory, interactive UI surfaces, and delegated worker identities, prompt instructions cannot bound execution. AgentForge (v1.1.0, TypeScript 5.6, MIT) enforces deterministic host boundaries through HMAC-SHA256 scoped delegation tokens (<code>DelegationTokenService</code> with TTL expiration and revocation), token-bucket rate limiting (<code>RateLimiter</code>), five-tier permission gates (<code>PermissionManager</code>), honest <code>CapabilityTruthEngine</code> checks, and a SHA-256 <code>AuditChain</code>.</p>
+        </section>
+
+        <section class="doc-card">
+          <h3>Verified December 9&ndash;11, 2026 Ecosystem Shifts</h3>
+          <p>Four announcements inside 48 hours illustrate how quickly agent execution surfaces are multiplying across coding harnesses and enterprise suites:</p>
+          <ul style="padding-left:20px;margin-top:8px;line-height:1.7;">
+            <li><strong>Google Workspace Gemini Agent &amp; Minis (Dec 9, 2026):</strong> Expanded global rollout of universal Gemini Agent plus specialized <strong>Minis</strong> operating with dedicated organizational identities across Gmail, Docs, Sheets, and Chat.</li>
+            <li><strong>Microsoft Copilot Studio MCP Apps (Preview):</strong> Extended remote MCP servers beyond text tools to render interactive UI widgets inside sandboxed cross-origin iframes with strict Content Security Policy (CSP) isolation.</li>
+            <li><strong>AWS NeptuneMemory &amp; SA3 MCP Servers (Dec 10, 2026):</strong> Released open-source MCP servers for shared graph memory across Claude Code, Kiro CLI, Cursor, and Codex, plus automated AWS Security Reference Architecture (SRA) evaluations.</li>
+            <li><strong>Anthropic Risk Report Update (Dec 10&ndash;11, 2026):</strong> Shifted automated AI R&amp;D risk for internal <strong>Model 7</strong> from <code>low</code> to <code>uncertain</code>, citing capability acceleration and model-weight security gaps while delaying the next pretraining run to January 2027.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="doc-card" style="margin-top:18px;">
+        <h3>Architecture Diagram: Multi-Agent Surfaces vs. AgentForge Host Boundaries</h3>
+        <p>The 1080&times;1080 architectural diagram below traces how external multi-agent surfaces (delegated workers, shared MCP memory, and sandboxed UI) pass through AgentForge&rsquo;s deterministic host governance layer before reaching local or external tools:</p>
+
+        <div style="margin: 20px 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: #07080d; box-shadow: 0 8px 32px rgba(0,0,0,0.4); text-align: center;">
+          <img src="./agentforge-delegation-mcp-boundary.gif" alt="Gemini Minis, Microsoft Copilot Studio MCP Apps, AWS NeptuneMemory, and Anthropic Model 7 risk shift mapped against AgentForge v1.1.0 delegation tokens, rate limiter, 5-tier permissions, capability truth engine, and SHA-256 audit chain" style="width: 100%; max-width: 720px; height: auto; display: block; margin: 0 auto; border-radius: 12px;">
+          <div style="padding: 12px 18px; font-size: 13px; color: var(--text-muted); border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <span><strong>Governance Boundary:</strong> HS256 AF-DEL Tokens &middot; Token-Bucket Limits &middot; SHA-256 AuditChain &middot; TypeScript 5.6</span>
+            <a href="./agentforge-delegation-mcp-boundary.gif" download class="mono" style="color: var(--accent); text-decoration: none;">Download 1080&times;1080 GIF &darr;</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="doc-prose-grid" style="margin-top:18px;">
+        <section class="doc-card">
+          <h3>Why Shared Memory &amp; Delegated Identities Widen the Blast Radius</h3>
+          <p>When an agent runs inside a single ephemeral chat turn, context resets when the window closes. Persistent MCP graph memory like <strong>NeptuneMemory</strong> changes that contract: decisions, rules, and procedural steps survive across sessions and tools (Claude Code, Cursor, Kiro CLI, Codex).</p>
+          <p>Likewise, delegated worker entities like <strong>Gemini Minis</strong> and server-driven <strong>MCP Apps</strong> let subagents act asynchronously or trigger callbacks from remote UIs. If a worker inherits wildcard tool access or runs unconstrained in a retry loop, a single stale graph edge or mis-scoped action can mutate external repositories, exhaust API quotas, or publish unintended updates.</p>
+        </section>
+
+        <section class="doc-card">
+          <h3>Inside AgentForge v1.1.0&rsquo;s Deterministic Governance Layer</h3>
+          <p><a href="https://github.com/HamzaShaikhAI/AgentForge" target="_blank" rel="noopener">AgentForge</a> (<code>v1.1.0</code>, TypeScript 5.6, Node.js &gt;=20, MIT) enforces four concrete host-side controls that never rely on model self-restraint:</p>
+          <ul style="padding-left:20px;margin-top:8px;line-height:1.7;">
+            <li><strong>HMAC-SHA256 Delegation Tokens (<code>src/governance/delegation-tokens.ts</code>):</strong> <code>DelegationTokenService</code> issues short-lived <code>AF-DEL</code> tokens (<code>dtkn_...</code>) verified via <code>timingSafeEqual</code>, binding each worker <code>subject</code> to explicit <code>allowedBridges</code>, <code>allowedActions</code>, <code>maxPermissionLevel</code>, TTL expiry (default 3600s), and instant revocation via <code>revokeToken()</code>.</li>
+            <li><strong>Token-Bucket Rate Limiting (<code>src/governance/rate-limiter.ts</code>):</strong> <code>RateLimiter</code> enforces per-bridge and wildcard-prefix policies (<code>capacity</code>, <code>refillRate</code>) with non-blocking <code>tryAcquire()</code> and bounded-timeout <code>acquire()</code> so worker loops cannot flood downstream APIs.</li>
+            <li><strong>5-Tier Gates &amp; MCP Isolation (<code>src/permissions.ts</code>, <code>src/mcp/mcp-manager.ts</code>):</strong> <code>PermissionManager</code> separates <code>read</code> and <code>local-write</code> from <code>external-write</code>, <code>publish</code>, and <code>destructive</code> actions, binding user confirmations to exact server, tool, and input payloads while restoring secrets only from OS credential storage (<code>[SECURE_STORE]</code>).</li>
+            <li><strong>Capability Truth &amp; SHA-256 Audit Chain (<code>src/truth/capability-truth-engine.ts</code>, <code>src/audit/audit-chain.ts</code>):</strong> <code>CapabilityTruthEngine</code> reports honest execution status (<code>locally-verified</code> vs. <code>unsupported-or-blocked</code>) while <code>AuditChain</code> links every block using deterministic <code>canonicalJson()</code> SHA-256 digests anchored at <code>GENESIS_PREVIOUS_HASH</code>.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="doc-card" style="margin-top:18px;">
+        <h3>Boundary Comparison: Ecosystem Primitives vs. AgentForge Host Enforcement</h3>
+        <div style="overflow-x:auto;margin:16px 0;">
+          <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;border:1px solid var(--border);">
+            <thead>
+              <tr style="background:var(--bg-subtle);border-bottom:1px solid var(--border);">
+                <th style="padding:10px 14px;color:var(--text-muted);">Control Plane</th>
+                <th style="padding:10px 14px;color:var(--text-muted);">Cloud / Protocol Surface (Dec 2026)</th>
+                <th style="padding:10px 14px;color:var(--accent);">AgentForge v1.1.0 Host Code (MIT)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:10px 14px;"><strong>Worker Delegation</strong></td>
+                <td style="padding:10px 14px;">Gemini Minis organizational identities</td>
+                <td style="padding:10px 14px;color:var(--accent);font-family:var(--font-mono);">HS256 AF-DEL tokens + revokeToken() + maxPermissionLevel</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:10px 14px;"><strong>Shared MCP State</strong></td>
+                <td style="padding:10px 14px;">AWS NeptuneMemory &amp; SA3 MCP servers</td>
+                <td style="padding:10px 14px;color:var(--accent);font-family:var(--font-mono);">McpManager schema check + input-bound PermissionManager</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:10px 14px;"><strong>Execution Velocity</strong></td>
+                <td style="padding:10px 14px;">Automated R&amp;D &amp; multi-tool loops</td>
+                <td style="padding:10px 14px;color:var(--accent);font-family:var(--font-mono);">RateLimiter token buckets (tryAcquire / bounded acquire)</td>
+              </tr>
+              <tr>
+                <td style="padding:10px 14px;"><strong>Verification &amp; Logs</strong></td>
+                <td style="padding:10px 14px;">Sandboxed MCP App iframes &amp; CSP</td>
+                <td style="padding:10px 14px;color:var(--accent);font-family:var(--font-mono);">CapabilityTruthEngine + SHA-256 AuditChain integrity</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="doc-cta-card">
+        <h3>Inspect AgentForge Governance &amp; MCP Source</h3>
+        <p>Explore <code>src/governance/delegation-tokens.ts</code>, <code>src/governance/rate-limiter.ts</code>, <code>src/truth/capability-truth-engine.ts</code>, and <code>src/audit/audit-chain.ts</code> on GitHub:</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/HamzaShaikhAI/AgentForge" target="_blank" rel="noopener">AgentForge Repository (MIT)</a>
+          <a class="btn btn-secondary" href="/agentforge/">AgentForge Platform Guide</a>
+          <a class="btn btn-secondary" href="/blog/">Engineering Blog Index</a>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-col">
+        <a class="brand" href="/"><img src="/assets/hs-mark.svg" alt="HS Logo" width="28" height="28"><span>HamzaShaikh<span class="gradient-text">AI</span></span></a>
+        <p class="footer-desc">Systems engineering, graphics pipelines, and deterministic AI architectures.</p>
+      </div>
+      <div class="footer-col mono">
+        <h4>Navigation</h4>
+        <ul class="footer-links">
+          <li><a href="/">Portfolio</a></li>
+          <li><a href="/keplerbridge/">GT 740 Guide</a></li>
+          <li><a href="/blog/">Engineering Blog</a></li>
+          <li><a href="/#lab-3d">3D Systems Lab</a></li>
+        </ul>
+      </div>
+      <div class="footer-col mono">
+        <h4>Connect</h4>
+        <ul class="footer-links">
+          <li><a href="https://github.com/HamzaShaikhAI" target="_blank" rel="noopener">GitHub (@HamzaShaikhAI)</a></li>
+          <li><a href="https://linkedin.com/in/hamzashaikhai" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a href="https://x.com/HamzaShaikhAI" target="_blank" rel="noopener">X / Twitter</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner mono">
+        <p>&copy; 2026 Hamza Shaikh. Released under MIT License.</p>
+        <p><a href="/sitemap.xml">sitemap.xml</a> &middot; <a href="/llms.txt">llms.txt</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const root = document.documentElement;
+    root.setAttribute('data-theme', localStorage.getItem('hs-theme') || 'dark');
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('hs-theme', next);
+    });
+  </script>
+</body>
+</html>
